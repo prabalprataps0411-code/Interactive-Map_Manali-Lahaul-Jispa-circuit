@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Manali · Lahaul · Jispa Road Trip — June 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+<style>
+/* ── Design tokens ─────────────────────────────────────────────────────────── */
+:root{
+  --ink:        #1C1410;
+  --ink-light:  #3D2E24;
+  --amber:      #E07B00;
+  --amber-dim:  #B86200;
+  --amber-pale: #FFF3E0;
+  --amber-tint: #FFF8ED;
+  --cream:      #FDFAF5;
+  --cream-dark: #F5EFE6;
+  --muted:      #7A6555;
+  --border:     #E8DDD0;
+  --border-dark:#C8B8A4;
+  --white:      #FFFFFF;
+
+  /* Route colours — high contrast, clearly distinct */
+  --c1: #1565C0;   /* Day 1 — cobalt blue */
+  --c2: #E65100;   /* Day 2 — deep orange */
+  --c3: #2E7D32;   /* Day 3 — forest green */
+  --c4: #B71C1C;   /* Day 4a — crimson */
+  --c5: #6A1B9A;   /* Day 4b — deep violet */
+  --c6: #546E7A;   /* Day 6 — steel */
+
+  --sidebar-w: 248px;
+  --header-h:  48px;
+  --tabs-h:    38px;
+  --bar-h:     32px;
+
+  font-family: 'Inter', sans-serif;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  background:var(--cream);
+  color:var(--ink);
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+header{
+  height:var(--header-h);
+  background:var(--ink);
+  border-bottom:2px solid var(--amber);
+  display:flex;align-items:center;
+  padding:0 16px;gap:12px;
+  flex-shrink:0;
+}
+header h1{
+  font-family:'Playfair Display',serif;
+  font-size:.95rem;font-weight:700;
+  color:var(--cream);letter-spacing:.02em;flex:1;
+}
+header h1 em{color:var(--amber);font-style:normal;}
+header .sub{
+  font-size:.62rem;font-weight:500;
+  color:rgba(253,250,245,.45);
+  letter-spacing:.08em;text-transform:uppercase;
+  white-space:nowrap;
+}
+.style-toggle{display:flex;gap:4px;margin-left:auto;}
+.style-btn{
+  font-family:'Inter',sans-serif;
+  font-size:.6rem;font-weight:600;
+  padding:4px 9px;border-radius:20px;
+  border:1px solid rgba(253,250,245,.2);
+  background:transparent;color:rgba(253,250,245,.45);
+  cursor:pointer;transition:all .2s;letter-spacing:.04em;
+  text-transform:uppercase;
+}
+.style-btn:hover{color:var(--cream);border-color:rgba(253,250,245,.5);}
+.style-btn.active{
+  background:var(--amber);color:var(--ink);
+  border-color:var(--amber);font-weight:700;
+}
+.help-btn{
+  font-family:'Inter',sans-serif;
+  font-size:.65rem;font-weight:700;
+  width:26px;height:26px;border-radius:50%;
+  border:1.5px solid rgba(253,250,245,.25);
+  background:rgba(253,250,245,.08);
+  color:rgba(253,250,245,.6);
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-left:6px;
+}
+.help-btn:hover{
+  background:var(--amber);color:var(--ink);
+  border-color:var(--amber);
+}
+
+/* ── Day tabs ─────────────────────────────────────────────────────────────── */
+.tabs{
+  height:var(--tabs-h);
+  background:var(--cream-dark);
+  border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;flex-shrink:0;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{
+  padding:0 14px;
+  font-family:'Inter',sans-serif;
+  font-size:.68rem;font-weight:600;
+  color:var(--muted);cursor:pointer;
+  border-bottom:3px solid transparent;
+  white-space:nowrap;flex-shrink:0;
+  display:flex;align-items:center;
+  transition:color .15s,border-color .15s;
+  letter-spacing:.01em;
+}
+.tab:hover{color:var(--ink);}
+.tab.active{color:var(--ink);background:var(--cream);}
+
+/* ── Main layout ──────────────────────────────────────────────────────────── */
+.main{display:flex;flex:1;min-height:0;}
+#map{flex:1;z-index:0;}
+
+/* ── Sidebar ──────────────────────────────────────────────────────────────── */
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;
+  background:var(--cream);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  min-width:0;
+}
+.sidebar-tabs{
+  display:flex;
+  border-bottom:1px solid var(--border);
+  background:var(--cream-dark);
+  flex-shrink:0;
+}
+.stab{
+  flex:1;padding:8px 6px;
+  font-family:'Inter',sans-serif;
+  font-size:.63rem;font-weight:600;
+  color:var(--muted);cursor:pointer;
+  text-align:center;
+  border-bottom:2px solid transparent;
+  transition:all .15s;letter-spacing:.02em;
+}
+.stab:hover{color:var(--ink);}
+.stab.active{color:var(--amber-dim);border-bottom-color:var(--amber);background:var(--cream);}
+
+.panel{
+  display:none;flex:1;
+  overflow-y:auto;padding:14px 14px 20px;
+  background:var(--cream);
+}
+.panel.active{display:block;}
+.panel::-webkit-scrollbar{width:3px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.panel::-webkit-scrollbar-thumb{background:var(--border-dark);border-radius:2px;}
+
+/* ── Legend ───────────────────────────────────────────────────────────────── */
+.leg-title{
+  font-family:'Playfair Display',serif;
+  font-size:.9rem;font-weight:700;
+  color:var(--ink);margin-bottom:12px;
+}
+.leg-section{
+  font-size:.58rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;
+  letter-spacing:.1em;margin:10px 0 6px;
+}
+.lr{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.69rem;color:var(--ink-light);line-height:1.3;}
+.ld{border-radius:50%;flex-shrink:0;border:2px solid white;box-shadow:0 0 0 1px rgba(0,0,0,.1);}
+.ll{height:3px;border-radius:2px;flex-shrink:0;}
+.leg-sep{height:1px;background:var(--border);margin:10px 0;}
+
+/* ── Day notes ────────────────────────────────────────────────────────────── */
+.notes-eyebrow{
+  font-size:.6rem;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--amber-dim);margin-bottom:3px;
+}
+.notes-title{
+  font-family:'Playfair Display',serif;
+  font-size:.92rem;font-weight:700;
+  color:var(--ink);margin-bottom:3px;line-height:1.3;
+}
+.notes-km{
+  font-size:.65rem;color:var(--muted);
+  margin-bottom:12px;font-weight:500;
+}
+.notes-stop{
+  margin-bottom:8px;padding:8px 10px;
+  background:var(--cream-dark);
+  border-radius:8px;
+  border-left:3px solid var(--border-dark);
+}
+.notes-stop.halt{border-left-color:#2E7D32;background:#F1F8F1;}
+.notes-stop.excursion{border-left-color:#E65100;background:#FFF4EE;}
+.notes-stop.critical{border-left-color:#B71C1C;background:#FFF1F1;}
+.ns-name{
+  font-size:.72rem;font-weight:700;
+  color:var(--ink);margin-bottom:3px;
+}
+.ns-tag{
+  display:inline-block;font-size:.58rem;font-weight:700;
+  padding:1px 6px;border-radius:3px;
+  margin-bottom:4px;margin-right:3px;
+  letter-spacing:.03em;
+}
+.ns-tag.stay{background:#C8E6C9;color:#1B5E20;}
+.ns-tag.exc{background:#FFE0CC;color:#BF360C;}
+.ns-tag.warn{background:#FFF3CD;color:#7A4F00;}
+.ns-note{font-size:.67rem;color:var(--muted);line-height:1.5;}
+
+/* ── Map marker popup ─────────────────────────────────────────────────────── */
+.leaflet-popup-content-wrapper{
+  background:var(--white);border-radius:12px;padding:0;
+  box-shadow:0 8px 32px rgba(0,0,0,.2),0 1px 4px rgba(0,0,0,.1);
+  border:1px solid var(--border);
+}
+.leaflet-popup-content{margin:0;}
+.leaflet-popup-tip{background:var(--white);}
+.leaflet-popup-close-button{
+  color:var(--muted)!important;top:9px!important;
+  right:11px!important;font-size:16px!important;
+}
+.pi{padding:13px 16px 11px;min-width:200px;max-width:265px;}
+.pd{
+  font-size:.6rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--amber-dim);margin-bottom:2px;
+}
+.pn{
+  font-family:'Playfair Display',serif;
+  font-size:1rem;font-weight:700;color:var(--ink);margin-bottom:5px;
+}
+.pm{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;}
+.pb{
+  background:var(--amber-pale);border-radius:4px;
+  padding:2px 7px;font-size:.63rem;font-weight:600;color:var(--amber-dim);
+}
+.pb.s{background:#C8E6C9;color:#1B5E20;}
+.pv{height:1px;background:var(--border);margin:6px 0;}
+.ps{font-size:.71rem;color:#444;line-height:1.55;}
+.ps b{color:var(--ink);font-weight:600;}
+.pa{font-size:.65rem;color:var(--muted);font-style:italic;margin-top:5px;line-height:1.4;}
+
+/* ── Loading ──────────────────────────────────────────────────────────────── */
+#loading{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  background:var(--ink);
+  border:1px solid var(--amber);
+  border-radius:14px;padding:22px 28px;
+  text-align:center;z-index:9999;
+  color:var(--amber);min-width:240px;
+}
+#loading b{
+  display:block;
+  font-family:'Playfair Display',serif;
+  font-size:1rem;margin-bottom:6px;color:var(--cream);
+}
+#prog{font-size:.7rem;color:rgba(253,250,245,.5);margin-top:4px;line-height:1.7;}
+
+/* Bottom bar — hide on mobile, sheet handle takes over */
+.day-bar{
+  height:var(--bar-h);
+  background:var(--ink);
+  border-top:1px solid rgba(224,123,0,.3);
+  padding:0 16px;
+  font-size:.67rem;color:rgba(253,250,245,.45);
+  flex-shrink:0;display:flex;align-items:center;gap:10px;
+}
+.day-bar b{font-size:.7rem;font-weight:600;}
+.day-bar .sep{opacity:.3;}
+@media(max-width:600px){
+  .day-bar{display:none;}
+}
+
+/* ── Floating map style toggle (mobile only) ─────────────────────────────── */
+.map-style-float{
+  position:absolute;
+  top:10px;right:10px;
+  z-index:850;
+  background:rgba(28,20,16,.85);
+  border-radius:22px;
+  padding:3px;
+  display:flex;
+  gap:1px;
+  box-shadow:0 2px 12px rgba(0,0,0,.3);
+  border:1px solid rgba(224,123,0,.2);
+}
+.map-style-float .fsb{
+  font-size:.6rem;font-weight:600;
+  padding:5px 10px;border-radius:18px;
+  border:none;background:transparent;
+  color:rgba(253,250,245,.5);
+  cursor:pointer;transition:all .15s;
+  letter-spacing:.03em;
+  font-family:'Inter',sans-serif;
+}
+.map-style-float .fsb.active{
+  background:var(--amber);
+  color:var(--ink);font-weight:700;
+}
+@media(min-width:601px){
+  .map-style-float{display:none;}
+}
+
+/* ── Leaflet controls ─────────────────────────────────────────────────────── */
+.leaflet-control-zoom{border:none!important;box-shadow:0 2px 8px rgba(0,0,0,.15)!important;}
+.leaflet-control-zoom a{
+  background:var(--white)!important;color:var(--ink)!important;
+  border:1px solid var(--border)!important;
+  font-size:17px!important;width:30px!important;
+  height:30px!important;line-height:30px!important;
+  font-weight:300!important;
+}
+.leaflet-control-zoom a:hover{background:var(--cream-dark)!important;}
+.leaflet-control-attribution{font-size:8px!important;background:rgba(255,255,255,.8)!important;}
+
+/* ── Welcome modal ────────────────────────────────────────────────────────── */
+.woverlay{
+  position:fixed;inset:0;
+  background:rgba(28,20,16,.75);
+  backdrop-filter:blur(3px);
+  z-index:99999;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;
+}
+.wbox{
+  background:var(--cream);
+  border-radius:20px;
+  box-shadow:0 24px 64px rgba(0,0,0,.4);
+  border:1px solid var(--border);
+  max-width:440px;width:100%;
+  overflow:hidden;
+  max-height:90vh;
+  display:flex;flex-direction:column;
+}
+.wheader{
+  background:var(--ink);
+  padding:20px 22px 18px;flex-shrink:0;
+}
+.wheader .eyebrow{
+  font-size:.6rem;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--amber);margin-bottom:5px;
+}
+.wheader h2{
+  font-family:'Playfair Display',serif;
+  font-size:1.25rem;font-weight:800;
+  color:var(--cream);line-height:1.25;margin-bottom:3px;
+}
+.wheader p{font-size:.68rem;color:rgba(253,250,245,.45);font-weight:500;}
+
+.wbody{
+  padding:18px 22px;overflow-y:auto;flex:1;
+}
+.wbody::-webkit-scrollbar{width:3px;}
+.wbody::-webkit-scrollbar-thumb{background:var(--border-dark);border-radius:2px;}
+
+.wsection{margin-bottom:16px;}
+.wsection h3{
+  font-size:.62rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--amber-dim);
+  margin-bottom:8px;
+}
+
+/* How-to rows */
+.how-row{
+  display:flex;align-items:flex-start;gap:10px;
+  margin-bottom:7px;font-size:.72rem;color:#444;line-height:1.5;
+}
+.how-icon{
+  width:26px;height:26px;border-radius:8px;
+  background:var(--cream-dark);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.9rem;flex-shrink:0;
+}
+.how-text b{color:var(--ink);}
+
+/* Itinerary rows */
+.irow{
+  display:flex;align-items:flex-start;gap:10px;
+  margin-bottom:7px;font-size:.7rem;
+}
+.irow-line{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+.idot{width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid white;box-shadow:0 0 0 1px rgba(0,0,0,.15);}
+.iline{width:2px;background:var(--border);flex:1;margin:2px 0;min-height:8px;}
+.iinfo{flex:1;padding-bottom:2px;}
+.idate{font-weight:700;color:var(--ink);font-size:.72rem;}
+.iroute{color:#555;margin-left:6px;}
+.istay{display:block;font-size:.62rem;color:var(--muted);font-style:italic;margin-top:1px;}
+
+/* Reminder rows */
+.rrow{
+  display:flex;align-items:flex-start;gap:9px;
+  padding:6px 0;border-bottom:1px solid var(--border);
+  font-size:.69rem;color:#444;line-height:1.45;
+}
+.rrow:last-child{border-bottom:none;}
+.ricon{flex-shrink:0;font-size:.9rem;width:18px;text-align:center;}
+
+.wfooter{
+  padding:14px 22px 18px;
+  border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--cream);flex-shrink:0;
+  gap:12px;
+}
+.wbtn{
+  background:var(--amber);color:var(--white);
+  border:none;border-radius:10px;
+  padding:10px 24px;
+  font-family:'Inter',sans-serif;
+  font-size:.78rem;font-weight:700;
+  cursor:pointer;letter-spacing:.03em;
+  transition:background .2s;
+  box-shadow:0 2px 8px rgba(224,123,0,.35);
+}
+.wbtn:hover{background:#BF6A00;}
+
+/* ── Responsive — mobile bottom sheet ───────────────────────────────────── */
+@media(max-width:600px){
+  .wbox{max-height:88vh;}
+  header h1{font-size:.85rem;}
+  .style-toggle{display:none;}
+
+  /* Stack vertically — map on top, sheet floats over it */
+  .main{
+    flex-direction:column;
+    position:relative;
+    flex:1;
+    min-height:0;
+  }
+  #map{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+  }
+
+  /* Full-width fixed bottom sheet */
+  .sidebar{
+    position:fixed !important;
+    bottom:0 !important;
+    left:0 !important;
+    right:0 !important;
+    width:100% !important;
+    max-width:100% !important;
+    padding-bottom:env(safe-area-inset-bottom, 16px);
+    height:72px;
+    max-height:90vh;
+    border-left:none;
+    border-top:none;
+    border-radius:20px 20px 0 0;
+    box-shadow:0 -6px 28px rgba(0,0,0,.3);
+    z-index:900;
+    transition:height .3s cubic-bezier(.4,0,.2,1);
+    overflow:hidden;
+    display:flex !important;
+    flex-direction:column;
+    background:var(--cream);
+  }
+  .sidebar.half{height:50vh;}
+  .sidebar.full{height:90vh;}
+}
+
+/* Hide handle on desktop */
+@media(min-width:601px){
+  .sheet-handle{display:none;}
+}
+
+/* Handle */
+.sheet-handle{
+  flex-shrink:0;
+  background:var(--ink);
+  border-radius:20px 20px 0 0;
+  cursor:pointer;
+  user-select:none;
+  -webkit-tap-highlight-color:rgba(224,123,0,.15);
+  /* Fixed visible height */
+  min-height:60px;
+  display:flex;align-items:center;
+}
+.sheet-top-row{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:0 18px;
+  width:100%;
+  gap:12px;
+}
+.sheet-top-left{
+  display:flex;align-items:center;
+  gap:10px;
+}
+.sheet-icon-sq{
+  font-size:1.15rem;
+  flex-shrink:0;
+}
+.sheet-title{
+  font-family:'Inter',sans-serif;
+  font-size:.88rem;font-weight:700;
+  color:var(--cream);
+  letter-spacing:.01em;
+}
+.sheet-expand-btn{
+  width:36px;height:36px;
+  border-radius:50%;
+  background:var(--amber);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  box-shadow:0 2px 10px rgba(224,123,0,.5);
+  transition:transform .28s ease;
+}
+.sheet-expand-btn span{
+  font-size:1.1rem;
+  color:var(--ink);
+  font-weight:900;
+  line-height:1;
+  display:block;
+  transition:transform .28s ease;
+}
+.sheet-expand-btn.flipped span{
+  transform:rotate(180deg);
+}
+</style>
+</head>
+<body>
+
+<!-- ── Welcome modal ──────────────────────────────────────────────────────── -->
+<div class="woverlay" id="woverlay">
+  <div class="wbox">
+
+    <div class="wheader">
+      <div class="eyebrow">Interactive Road Trip Map</div>
+      <h2>Manali · Lahaul · Jispa</h2>
+      <p>21–26 June 2026 &nbsp;·&nbsp; Chandigarh Circuit &nbsp;·&nbsp; ~920 km · 6 days</p>
+    </div>
+
+    <div class="wbody">
+
+      <!-- How to use -->
+      <div class="wsection">
+        <h3>How to use this map</h3>
+        <div class="how-row">
+          <div class="how-icon">🗺</div>
+          <div class="how-text"><b>Summary tab</b> — opens first. Shows all routes together so you see the full circuit.</div>
+        </div>
+        <div class="how-row">
+          <div class="how-icon">📅</div>
+          <div class="how-text"><b>Day tabs</b> along the top — click any day to zoom into just that day's route and stops.</div>
+        </div>
+        <div class="how-row">
+          <div class="how-icon">📍</div>
+          <div class="how-text"><b>Tap any marker</b> on the map for altitude, what to visit, and timing notes.</div>
+        </div>
+        <div class="how-row">
+          <div class="how-icon">📋</div>
+          <div class="how-text"><b>Day Notes</b> (right sidebar) — stop-by-stop notes per day. Switch to <b>Legend</b> for the colour key.</div>
+        </div>
+        <div class="how-row">
+          <div class="how-icon">🌍</div>
+          <div class="how-text"><b>Light / Terrain / Satellite</b> — toggle the base map style from the header.</div>
+        </div>
+      </div>
+
+      <!-- Itinerary -->
+      <div class="wsection">
+        <h3>Trip at a glance</h3>
+        <div class="irow">
+          <div class="irow-line"><div class="idot" style="background:var(--c1);"></div><div class="iline"></div></div>
+          <div class="iinfo"><span class="idate">Jun 21</span><span class="iroute">Chandigarh → Manali</span><span class="istay">Stay: Manali (night 1 of 2)</span></div>
+        </div>
+        <div class="irow">
+          <div class="irow-line"><div class="idot" style="background:var(--c2);"></div><div class="iline"></div></div>
+          <div class="iinfo"><span class="idate">Jun 22</span><span class="iroute">Manali → Rohtang Pass → Sissu</span><span class="istay">Stay: Sissu</span></div>
+        </div>
+        <div class="irow">
+          <div class="irow-line"><div class="idot" style="background:var(--c3);"></div><div class="iline"></div></div>
+          <div class="iinfo"><span class="idate">Jun 23</span><span class="iroute">Sissu → Tandi → Keylong → Jispa</span><span class="istay">Stay: Jispa</span></div>
+        </div>
+        <div class="irow">
+          <div class="irow-line"><div class="idot" style="background:var(--c5);"></div><div class="iline"></div></div>
+          <div class="iinfo"><span class="idate">Jun 24</span><span class="iroute">Baralacha La + Jispa → Triloknath → Udaipur</span><span class="istay">Stay: Udaipur ✦</span></div>
+        </div>
+        <div class="irow">
+          <div class="irow-line"><div class="idot" style="background:#00838F;"></div><div class="iline"></div></div>
+          <div class="iinfo"><span class="idate">Jun 25</span><span class="iroute">Udaipur → Sissu → Solang → Manali (free afternoon)</span><span class="istay">Stay: Manali (night 2 of 2)</span></div>
+        </div>
+        <div class="irow">
+          <div class="irow-line"><div class="idot" style="background:var(--c6);"></div></div>
+          <div class="iinfo"><span class="idate">Jun 26</span><span class="iroute">Manali → Chandigarh</span><span class="istay">Jun 28: fly back to Mumbai ✈</span></div>
+        </div>
+      </div>
+
+      <!-- Reminders -->
+      <div class="wsection" style="margin-bottom:0;">
+        <h3>⚠ Key reminders before you go</h3>
+        <div class="rrow"><div class="ricon">⛽</div><div><b>Tandi petrol pump</b> — only fuel stop for the next 365 km to Leh. Fill up completely.</div></div>
+        <div class="rrow"><div class="ricon">📋</div><div><b>Rohtang Pass permit</b> — book 2–3 days in advance on the HRTC portal (~₹600/car).</div></div>
+        <div class="rrow"><div class="ricon">⏰</div><div><b>Baralacha La excursion</b> — leave Jispa by 6:30 AM. Back by 10:30 AM for Day 4b loop.</div></div>
+        <div class="rrow"><div class="ricon">🏨</div><div><b>Book Sissu &amp; Jispa</b> accommodation well in advance — limited options fill fast.</div></div>
+        <div class="rrow"><div class="ricon">🚙</div><div><b>SUV essential</b> — Innova Crysta, Scorpio, or XUV700. Consider hiring a driver from Chandigarh.</div></div>
+      </div>
+
+    </div>
+
+    <div class="wfooter">
+      <span style="font-size:.62rem;color:var(--muted);align-self:center;">Press <kbd style="background:var(--cream-dark);border:1px solid var(--border-dark);border-radius:4px;padding:1px 5px;font-size:.6rem;font-family:monospace;">?</kbd> anytime to reopen</span>
+      <button class="wbtn" onclick="closeWelcome()">Open the map →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── App shell ───────────────────────────────────────────────────────────── -->
+<header>
+  <h1>Manali · <em>Lahaul</em> · Jispa Road Trip</h1>
+  <span class="sub">Jun 21–26 · Chandigarh</span>
+  <div class="style-toggle">
+    <button class="style-btn active" onclick="setStyle('light')">Light</button>
+    <button class="style-btn" onclick="setStyle('terrain')">Terrain</button>
+    <button class="style-btn" onclick="setStyle('satellite')">Satellite</button>
+  </div>
+  <button class="help-btn" onclick="openWelcome()" title="Trip summary & reminders (press ?)">?</button>
+</header>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-day="summary">🗺 Summary</div>
+  <div class="tab" data-day="0">📍 Day 1 — Chd→Manali</div>
+  <div class="tab" data-day="1">🏔 Day 2 — Rohtang→Sissu</div>
+  <div class="tab" data-day="2">🌿 Day 3 — Sissu→Jispa</div>
+  <div class="tab" data-day="3">❄️ Day 4a — Baralacha La</div>
+  <div class="tab" data-day="4">🛕 Day 4b — Udaipur</div>
+  <div class="tab" data-day="5">🚗 Day 5 — Udaipur→Manali</div>
+  <div class="tab" data-day="6">🔄 Day 6 — Return</div>
+</div>
+
+<div class="main">
+  <div id="map" style="position:relative;">
+    <div id="loading">
+      <b>Loading your route…</b>
+      <div id="prog">Fetching road data from OpenStreetMap</div>
+    </div>
+    <!-- Floating map style toggle — visible on mobile -->
+    <div class="map-style-float" id="float-toggle">
+      <button class="fsb active" id="fsb-light"     onclick="setStyleMobile('light')">Light</button>
+      <button class="fsb"        id="fsb-terrain"   onclick="setStyleMobile('terrain')">Terrain</button>
+      <button class="fsb"        id="fsb-satellite" onclick="setStyleMobile('satellite')">Satellite</button>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <!-- Mobile bottom-sheet handle -->
+    <div class="sheet-handle" onclick="cycleSheet()">
+      <div class="sheet-top-row">
+        <div class="sheet-top-left">
+          <span class="sheet-icon-sq">📋</span>
+          <span class="sheet-title">Day Notes &amp; Legend</span>
+        </div>
+        <div class="sheet-expand-btn" id="sheet-expand-btn">
+          <span id="sheet-arrow">↑</span>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-tabs">
+      <div class="stab active" onclick="showPanel('notes',this)">📋 Day Notes</div>
+      <div class="stab" onclick="showPanel('legend',this)">🗺 Legend</div>
+    </div>
+
+    <div class="panel active" id="panel-notes"></div>
+
+    <div class="panel" id="panel-legend">
+      <div class="leg-title">Map Legend</div>
+
+      <div class="leg-section">Markers</div>
+      <div class="lr"><div class="ld" style="width:13px;height:13px;background:#1C1410;border-color:#E07B00;"></div>Base city (Chandigarh / Manali)</div>
+      <div class="lr"><div class="ld" style="width:12px;height:12px;background:#1B5E20;border-color:#43A047;"></div>Overnight halt</div>
+      <div class="lr"><div class="ld" style="width:9px;height:9px;background:#BF360C;border-color:#EF6C00;"></div>En-route / lunch stop</div>
+      <div class="lr"><div class="ld" style="width:10px;height:10px;background:#4A148C;border-color:#AB47BC;"></div>Excursion / high pass</div>
+
+      <div class="leg-sep"></div>
+      <div class="leg-section">Routes by day</div>
+      <div class="lr"><div class="ll" style="width:26px;background:var(--c1);"></div><b>Day 1</b> — Chandigarh → Manali</div>
+      <div class="lr"><div class="ll" style="width:26px;background:var(--c2);"></div><b>Day 2</b> — Manali → Rohtang → Sissu</div>
+      <div class="lr"><div class="ll" style="width:26px;background:var(--c3);"></div><b>Day 3</b> — Sissu → Jispa</div>
+      <div class="lr"><div style="width:26px;height:0;border-top:3px dashed var(--c4);flex-shrink:0;"></div><b>Day 4a</b> — Baralacha La excursion</div>
+      <div class="lr"><div class="ll" style="width:26px;background:var(--c5);"></div><b>Day 4b</b> — Jispa → Triloknath → Udaipur</div>
+      <div class="lr"><div class="ll" style="width:26px;background:#00838F;"></div><b>Day 5</b> — Udaipur → Manali</div>
+      <div class="lr"><div style="width:26px;height:0;border-top:2.5px dashed var(--c6);flex-shrink:0;"></div><b>Day 6</b> — Manali → Chandigarh</div>
+
+      <div class="leg-sep"></div>
+      <div class="leg-section">Boundaries</div>
+      <div class="lr"><div style="width:26px;height:0;border-top:2px dashed #E07B00;flex-shrink:0;opacity:.7;"></div>Himachal Pradesh state</div>
+      <div class="lr"><div style="width:26px;height:0;border-top:1.5px dashed #8D6E63;flex-shrink:0;opacity:.7;"></div>District boundary</div>
+
+      <div class="leg-sep"></div>
+      <div style="font-size:.63rem;color:var(--muted);line-height:1.6;">
+        Tap any marker for stop details &amp; notes.<br>
+        Routes fetch actual road geometry on load.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="day-bar">
+  <b id="bar-label" style="color:var(--amber);">Full Trip Summary · 21–26 June 2026</b>
+  <span class="sep">·</span>
+  <span id="bar-km">~850 km total · 6 days · 4 halts</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+// ── Design colours matching CSS vars ─────────────────────────────────────────
+var C = {
+  d1:'#1565C0', d2:'#E65100', d3:'#2E7D32',
+  d4a:'#B71C1C', d4b:'#6A1B9A', d6:'#546E7A',
+  amber:'#E07B00'
+};
+
+// ── Tile layers ───────────────────────────────────────────────────────────────
+var tileLayers = {
+  light: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+    attribution:'© CartoDB · © OpenStreetMap',maxZoom:18
+  }),
+  terrain: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenTopoMap · © OpenStreetMap',maxZoom:14
+  }),
+  satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+    attribution:'© Esri · © OpenStreetMap',maxZoom:17
+  })
+};
+var activeTile = tileLayers.light;
+var map = L.map('map',{center:[32.0,77.1],zoom:8,zoomControl:true,scrollWheelZoom:true});
+activeTile.addTo(map);
+
+function setStyle(s){
+  map.removeLayer(activeTile);
+  activeTile = tileLayers[s];
+  activeTile.addTo(map);
+  if(currentDay==='summary'){ if(summaryRouteLayer) summaryRouteLayer.addTo(map); summaryMarkerLayer.forEach(function(m){m.addTo(map);}); }
+  else{ if(routeLayers[currentDay]) routeLayers[currentDay].addTo(map); if(markerLayers[currentDay]) markerLayers[currentDay].forEach(function(m){m.addTo(map);}); }
+  // Sync header buttons
+  document.querySelectorAll('.style-btn').forEach(function(b){b.classList.remove('active');});
+  var hb=document.querySelector('.style-btn[onclick*="\''+s+'\'"]');
+  if(hb) hb.classList.add('active');
+  // Sync floating buttons
+  document.querySelectorAll('.fsb').forEach(function(b){b.classList.remove('active');});
+  var fb=document.getElementById('fsb-'+s);
+  if(fb) fb.classList.add('active');
+}
+function setStyleMobile(s){
+  setStyle(s);
+}
+
+// ── Boundaries ────────────────────────────────────────────────────────────────
+L.polyline([[33.25,76.3],[33.1,77.8],[32.8,78.5],[32.1,78.8],[31.4,78.7],
+  [30.95,77.9],[30.7,77.1],[30.65,76.45],[30.85,75.8],[31.25,75.55],
+  [31.9,75.65],[32.25,75.85],[32.75,75.75],[33.05,75.9],[33.25,76.3]]
+,{color:C.amber,weight:1.8,opacity:.55,dashArray:'8 4'}).addTo(map);
+L.polyline([[32.55,76.8],[32.55,77.6],[31.7,77.7],[31.5,77.1],[31.7,76.7],[32.2,76.6],[32.55,76.8]],
+  {color:'#8D6E63',weight:1,opacity:.4,dashArray:'4 4'}).addTo(map);
+L.polyline([[33.2,76.8],[33.2,78.5],[32.0,78.9],[31.7,78.0],[31.9,77.4],[32.4,77.0],[32.7,76.9],[33.2,76.8]],
+  {color:'#8D6E63',weight:1,opacity:.4,dashArray:'4 4'}).addTo(map);
+
+function lbl(ll,txt,color){
+  L.marker(ll,{icon:L.divIcon({className:'',
+    html:'<div style="font:600 8px/1 Inter,sans-serif;color:'+color+';background:rgba(255,255,255,.85);padding:2px 4px;border-radius:3px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;border:1px solid rgba(0,0,0,.08);">'+txt+'</div>',
+    iconAnchor:[0,5]}),interactive:false}).addTo(map);
+}
+lbl([32.55,76.05],'Himachal Pradesh','#7A4F00');
+lbl([31.4,75.55],'Punjab','#2E7D32');
+lbl([30.52,76.55],'Haryana','#2E7D32');
+lbl([33.35,78.05],'Ladakh (UT)','#7A4F00');
+lbl([32.1,77.05],'Kullu','#555');
+lbl([32.6,77.65],'Lahaul & Spiti','#555');
+
+// ── Day data ──────────────────────────────────────────────────────────────────
+var DAYS = [
+  {
+    id:0, label:'Day 1 · Jun 21', title:'Chandigarh → Manali', km:'~310 km · 8–9 hrs · NH-3', color:C.d1,
+    waypoints:[[30.7333,76.7794],[31.2083,76.9500],[31.7080,76.9318],[31.9667,77.1095],[32.2396,77.1887]],
+    notes:[
+      {name:'Chandigarh',cls:'',tags:[],note:'Depart 7 AM sharp. NH-3 via Kiratpur → Bilaspur → Mandi → Kullu.'},
+      {name:'Kiratpur Sahib',cls:'',tags:[],note:'Hills begin here — Shivalik range entry point.'},
+      {name:'Bilaspur',cls:'',tags:[],note:'Govind Sagar reservoir — beautiful lake crossing.'},
+      {name:'Mandi',cls:'',tags:[],note:'Good lunch stop. 81 ancient Shiva temples. ~4 hrs from Chandigarh.'},
+      {name:'Kullu',cls:'',tags:[],note:'Kullu valley opens up — apple orchards, Beas river, dramatic peaks.'},
+      {name:'Manali',cls:'halt',tags:[{t:'2 nights total',c:'stay'}],note:'Arrive 4–5 PM. Check in, Mall Road stroll, Himachali dinner.'}
+    ],
+    stops:[
+      {ll:[30.7333,76.7794],type:'base',label:'Chandigarh',alt:'321m',day:'Base · Jun 21 depart',see:'Rock Garden, Sukhna Lake, Sector 17 Plaza',note:'Leave by 7 AM sharp.'},
+      {ll:[31.7080,76.9318],type:'stop',label:'Mandi',alt:'760m',day:'Day 1 — lunch stop',see:'Old Mandi town, Beas river, 81 ancient Shiva temples',note:'~4 hrs from Chandigarh. Good lunch stop.'},
+      {ll:[31.9667,77.1095],type:'stop',label:'Kullu',alt:'1,220m',day:'Day 1 — en route',see:'Kullu valley, Beas river, apple orchards, Raghunath Temple',note:'Valley opens beautifully from here.'},
+      {ll:[32.2396,77.1887],type:'halt',label:'Manali',alt:'2,050m',nights:'2 nights total',day:'Day 1 · Jun 21 night',see:'Hadimba Temple, Old Manali cafes, Mall Road, Van Vihar, Vashisht hot springs',note:'Arrive 4–5 PM. Evening walk on Mall Road.'}
+    ]
+  },
+  {
+    id:1, label:'Day 2 · Jun 22', title:'Manali → Rohtang Pass → Sissu', km:'~55 km · 4–5 hrs', color:C.d2,
+    waypoints:[[32.2396,77.1887],[32.3151,77.1627],[32.3635,77.1331],[32.3652,77.2419],[32.4833,77.1167]],
+    notes:[
+      {name:'Manali',cls:'',tags:[],note:'Depart 6 AM — beat the Rohtang tourist rush and cloud cover.'},
+      {name:'Solang Valley',cls:'',tags:[],note:'13 km from Manali. Paragliding, snow views, cable car. Brief stop.'},
+      {name:'Atal Tunnel South Portal',cls:'',tags:[],note:'25 km from Manali. Option to skip Rohtang — no permit needed via tunnel.'},
+      {name:'Rohtang Pass',cls:'excursion',tags:[{t:'⚠ Permit required',c:'warn'},{t:'3,978m',c:'exc'}],note:'Book HRTC permit 2–3 days ahead online (~₹600/car). Clouds build by noon — go early.'},
+      {name:'Sissu',cls:'halt',tags:[{t:'1 night',c:'stay'}],note:'Atal Tunnel north exit. Sissu waterfall visible from road. Quieter than Manali.'}
+    ],
+    stops:[
+      {ll:[32.2396,77.1887],type:'base',label:'Manali',alt:'2,050m',day:'Day 2 · depart 6 AM',see:'Start point',note:'Leave early to beat Rohtang crowds and clouds.'},
+      {ll:[32.3151,77.1627],type:'stop',label:'Solang Valley',alt:'2,480m',day:'Day 2 — stop',see:'Paragliding, snow views, cable car, Beas Kund trek trailhead',note:'13 km NW of Manali. Brief stop en route.'},
+      {ll:[32.3635,77.1331],type:'stop',label:'Atal Tunnel South Portal',alt:'3,060m',day:'Day 2 — stop',see:"World's longest high-altitude tunnel (9.02 km). No Rohtang permit needed.",note:'25 km from Manali. West of Rohtang — different road.'},
+      {ll:[32.3652,77.2419],type:'excursion',label:'Rohtang Pass',alt:'3,978m',day:'Day 2 — excursion',see:'Snow fields, panoramic Kullu & Lahaul views, glaciers on both sides',note:'⚠ Permit: HRTC portal ~₹600/car. Book 2–3 days ahead. Go early — cloudy by noon.'},
+      {ll:[32.4833,77.1167],type:'halt',label:'Sissu',alt:'3,120m',nights:'1 night',day:'Day 2 · Jun 22 night',see:'Sissu waterfall (Palden Lhamo dhar), Chandra river walk, Sissu lake',note:'Stay Lahaul-side — quieter and more scenic than returning to Manali.'}
+    ]
+  },
+  {
+    id:2, label:'Day 3 · Jun 23', title:'Sissu → Tandi → Keylong → Jispa', km:'~90 km · 3–4 hrs', color:C.d3,
+    waypoints:[[32.4833,77.1167],[32.5333,76.9833],[32.5710,77.0320],[32.6333,77.1667]],
+    notes:[
+      {name:'Sissu',cls:'',tags:[],note:'Depart 9 AM — relaxed scenic day along Chandra and Bhaga rivers.'},
+      {name:'Tandi',cls:'critical',tags:[{t:'⛽ LAST PETROL 365 km',c:'warn'}],note:'ONLY petrol pump between Manali and Leh. Fill up completely — no exceptions.'},
+      {name:'Keylong',cls:'',tags:[],note:'District HQ of Lahaul & Spiti. Kardang Monastery across river. Last ATM before Leh. Good lunch stop.'},
+      {name:'Jispa',cls:'halt',tags:[{t:'1 night',c:'stay'}],note:'22 km north of Keylong. Riverside camping on Bhaga. Best night on the entire Manali–Leh highway.'}
+    ],
+    stops:[
+      {ll:[32.4833,77.1167],type:'base',label:'Sissu',alt:'3,120m',day:'Day 3 · depart 9 AM',see:'Start point',note:'Relaxed morning start.'},
+      {ll:[32.5333,76.9833],type:'stop',label:'Tandi',alt:'2,745m',day:'Day 3 — ⛽ critical stop',see:'⛽ LAST PETROL PUMP before Leh (365 km). Chandra + Bhaga confluence = birth of Chenab.',note:'Do NOT miss this. Fill up completely.'},
+      {ll:[32.5710,77.0320],type:'stop',label:'Keylong',alt:'3,080m',day:'Day 3 — lunch',see:'District HQ Lahaul & Spiti, Kardang Monastery, last ATM before Leh',note:'71 km from Manali via Atal Tunnel.'},
+      {ll:[32.6333,77.1667],type:'halt',label:'Jispa',alt:'3,200m',nights:'1 night',day:'Day 3 · Jun 23 night',see:'Riverside camping on Bhaga river, Gemur Monastery, Buddhist chortens',note:'22 km N of Keylong. Best camping on Manali–Leh highway. Deeply peaceful.'}
+    ]
+  },
+  {
+    id:3, label:'Day 4a · Jun 24', title:'Baralacha La excursion (morning)', km:'~65 km up · depart 6:30 AM · back 10:30 AM', color:C.d4a,
+    waypoints:[[32.6333,77.1667],[32.7100,77.2900],[32.7628,77.3978],[32.7586,77.4203]],
+    notes:[
+      {name:'Jispa',cls:'',tags:[],note:'Depart 6:30 AM. Drive NE on Manali–Leh highway along Bhaga river.'},
+      {name:'Deepak Taal',cls:'excursion',tags:[{t:'3,850m',c:'exc'}],note:'Glacial lake ~28 km from Jispa. Twin of Suraj Taal. Brief roadside stop.'},
+      {name:'Suraj Taal',cls:'excursion',tags:[{t:'4,883m',c:'exc'}],note:'Electric-blue glacial lake. Source of Bhaga river. 3rd highest lake in India. Stay 30–45 mins max — no overexertion at 16,000 ft.'},
+      {name:'Baralacha La',cls:'excursion',tags:[{t:'4,890m',c:'exc'},{t:'Pass',c:'exc'}],note:'Junction of Lahaul, Ladakh & Spiti. Return to Darcha by 10:30 AM to start Day 4b.'}
+    ],
+    stops:[
+      {ll:[32.6333,77.1667],type:'base',label:'Jispa',alt:'3,200m',day:'Day 4a · depart 6:30 AM',see:'Start point',note:'Leave early — best light on Baralacha La at dawn.'},
+      {ll:[32.7100,77.2900],type:'excursion',label:'Deepak Taal',alt:'3,850m',day:'Day 4a — stop',see:'Glacial lake — twin of Suraj Taal. ~28 km NE of Jispa on Manali–Leh highway.',note:'Brief roadside stop en route to Baralacha La.'},
+      {ll:[32.7628,77.3978],type:'excursion',label:'Suraj Taal',alt:'4,883m',day:'Day 4a — excursion',see:'Electric-blue glacial lake, source of Bhaga river. 3rd highest lake in India.',note:'Wikipedia: 32°45′46″N 77°23′52″E. Stay 30–45 mins max. No overexertion at 16,000 ft.'},
+      {ll:[32.7586,77.4203],type:'excursion',label:'Baralacha La',alt:'4,890m',day:'Day 4a — pass',see:'Junction of Lahaul, Ladakh & Spiti. Roads from 4 valleys converge. 360° snow peaks.',note:'Wikipedia: 32°45′31″N 77°25′13″E. Back at Darcha by 10:30 AM for Day 4b.'}
+    ]
+  },
+  {
+    id:4, label:'Day 4b · Jun 24', title:'Jispa → Triloknath → Udaipur (overnight)', km:'~120 km · 4–5 hrs', color:C.d4b,
+    waypoints:[[32.6333,77.1667],[32.5333,76.9833],[32.7000,76.6900],[32.7257,76.6621]],
+    notes:[
+      {name:'Jispa / Darcha',cls:'',tags:[],note:'Depart 10:30 AM after Baralacha excursion. Drive south on NH-21.'},
+      {name:'Tandi',cls:'',tags:[],note:'Turn WEST on NH-210 (Tandi–Kishtwar road) into Pattan Valley along Chandrabhaga river.'},
+      {name:'Triloknath Temple',cls:'excursion',tags:[{t:'Excursion',c:'exc'}],note:'~45 km from Keylong. Only temple in the world revered equally by Hindus & Buddhists. Marble Shiva / Arya Avalokiteshvara. Very few tourists.'},
+      {name:'Udaipur — Mrikula Devi',cls:'halt',tags:[{t:'1 night',c:'stay'}],note:'Overnight at Udaipur — much more relaxed than pushing back to Manali. Visit Mrikula Devi Temple (finest 7th-century wood-carving in Himachal). Evening stroll in this quiet sub-divisional HQ town.'}
+    ],
+    stops:[
+      {ll:[32.6333,77.1667],type:'base',label:'Jispa',alt:'3,200m',day:'Day 4b · depart 10:30 AM',see:'Start after Baralacha excursion',note:'Drive south to Tandi, then west on NH-210.'},
+      {ll:[32.5333,76.9833],type:'stop',label:'Tandi',alt:'2,745m',day:'Day 4b — turn west',see:'Turn west on NH-210 toward Pattan Valley',note:'Road runs west along Chandrabhaga river.'},
+      {ll:[32.7000,76.6900],type:'excursion',label:'Triloknath Temple',alt:'2,760m',day:'Day 4b — midday',see:'Only temple in world revered by both Hindus & Buddhists. Six-armed marble Shiva / Arya Avalokiteshvara.',note:'9 km from Udaipur on NH-210. Very few tourists.'},
+      {ll:[32.7257,76.6621],type:'halt',label:'Udaipur — Mrikula Devi',alt:'2,743m',nights:'1 night',day:'Day 4b · Jun 24 night',see:'Mrikula Devi Temple — finest medieval wood-carving in Himachal. 7th century. Mahabharata panels. Evening in town.',note:'Wikidata: 32°43′32.7″N, 76°39′43.7″E. Staying here avoids a punishing drive back to Manali same night.'}
+    ]
+  },
+  {
+    id:5, label:'Day 5 · Jun 25', title:'Udaipur → Sissu → Solang → Manali', km:'~160 km · 5–6 hrs', color:'#00838F',
+    waypoints:[[32.7257,76.6621],[32.4833,77.1167],[32.3151,77.1627],[32.2396,77.1887]],
+    notes:[
+      {name:'Udaipur',cls:'',tags:[],note:'Depart 8 AM. Drive east on NH-210 back to Tandi.'},
+      {name:'Tandi',cls:'',tags:[],note:'Rejoin NH-21 heading south toward Sissu and Atal Tunnel.'},
+      {name:'Sissu',cls:'',tags:[],note:'Brief stop — Sissu waterfall, Chandra river. Through Atal Tunnel back into Kullu valley.'},
+      {name:'Solang Valley',cls:'',tags:[],note:'Final stop at Solang on the way in — short walk, mountain views.'},
+      {name:'Manali',cls:'halt',tags:[{t:'1 night',c:'stay'}],note:'Arrive by 2 PM. Afternoon free — Old Manali cafes, Hadimba Temple, local market, Vashisht hot springs. Last evening in the mountains.'}
+    ],
+    stops:[
+      {ll:[32.7257,76.6621],type:'base',label:'Udaipur',alt:'2,743m',day:'Day 5 · depart 8 AM',see:'Start point — morning drive back east',note:'NH-210 east to Tandi, then NH-21 south to Manali.'},
+      {ll:[32.4833,77.1167],type:'stop',label:'Sissu',alt:'3,120m',day:'Day 5 — passing through',see:'Sissu waterfall, Chandra river. Through Atal Tunnel.',note:'Re-entering Kullu valley.'},
+      {ll:[32.3151,77.1627],type:'stop',label:'Solang Valley',alt:'2,480m',day:'Day 5 — stop',see:'Final visit — views, short walk',note:'Last Lahaul-side stop before Manali.'},
+      {ll:[32.2396,77.1887],type:'halt',label:'Manali',alt:'2,050m',nights:'1 night',day:'Day 5 · Jun 25 night',see:'Old Manali cafes, Hadimba Temple, Vashisht hot springs, Mall Road shopping',note:'Arrive by 2 PM. Relaxed last evening in the mountains.'}
+    ]
+  },
+  {
+    id:6, label:'Day 6 · Jun 26', title:'Manali → Chandigarh', km:'~310 km · 8–9 hrs · NH-3', color:C.d6,
+    waypoints:[[32.2396,77.1887],[31.9667,77.1095],[31.7080,76.9318],[31.2083,76.9500],[30.7333,76.7794]],
+    notes:[
+      {name:'Manali',cls:'',tags:[],note:'Depart 7 AM sharp. NH-3 — reverse of Day 1.'},
+      {name:'Kullu',cls:'',tags:[],note:'Optional brief stop for Kullu shawls or Raghunath Temple.'},
+      {name:'Mandi',cls:'',tags:[],note:'Lunch stop. ~3 hrs from Manali.'},
+      {name:'Chandigarh',cls:'halt',tags:[{t:'Jun 28 → Mumbai ✈',c:'stay'}],note:'Arrive 4–5 PM. Evening free. Jun 28: fly back to Mumbai. Trip complete!'}
+    ],
+    stops:[
+      {ll:[32.2396,77.1887],type:'base',label:'Manali',alt:'2,050m',day:'Day 6 · depart 7 AM',see:'Start point',note:'Leave by 7 AM for comfortable arrival.'},
+      {ll:[31.7080,76.9318],type:'stop',label:'Mandi',alt:'760m',day:'Day 6 — lunch',see:'Lunch on the Beas. Optional temple visit.',note:'~3 hrs from Manali.'},
+      {ll:[30.7333,76.7794],type:'halt',label:'Chandigarh',alt:'321m',nights:'Journey end',day:'Day 6 · arrive 4–5 PM',see:'Evening free — Rock Garden, Sector 17, dinner',note:'Jun 28: fly back to Mumbai. Trip complete!'}
+    ]
+  }
+];
+
+// ── Marker icon factory ────────────────────────────────────────────────────────
+var MC = {
+  base:     {bg:'#1C1410',bdr:'#E07B00',ring:'#FFC266',r:10},
+  halt:     {bg:'#1B5E20',bdr:'#43A047',ring:'#A5D6A7',r:9},
+  stop:     {bg:'#BF360C',bdr:'#EF6C00',ring:'#FFCC80',r:6},
+  excursion:{bg:'#4A148C',bdr:'#AB47BC',ring:'#CE93D8',r:7}
+};
+
+function makeIcon(type){
+  var c=MC[type],sz=(c.r+3)*2;
+  return L.divIcon({
+    className:'',
+    html:'<div style="width:'+sz+'px;height:'+sz+'px;background:'+c.ring+';border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25);">'+
+         '<div style="width:'+(c.r*2)+'px;height:'+(c.r*2)+'px;background:'+c.bg+';border:2px solid '+c.bdr+';border-radius:50%;"></div></div>',
+    iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]
+  });
+}
+
+function makeLabelIcon(label,bdr,offset){
+  return L.divIcon({
+    className:'',
+    html:'<div style="font:700 10px/1 Inter,sans-serif;color:#1C1410;background:rgba(255,255,255,.95);padding:3px 7px;border-radius:5px;white-space:nowrap;margin-left:'+offset+'px;margin-top:-5px;border-left:3px solid '+bdr+';box-shadow:0 1px 5px rgba(0,0,0,.15);">'+label+'</div>',
+    iconAnchor:[0,7]
+  });
+}
+
+// ── Routing ────────────────────────────────────────────────────────────────────
+var GH_KEY='LijBPDQGfu7Iiq80w3HzwB4RglTu7JMTgqNO1wFENqiYsRtE0zknPVA5mHRGlFYz';
+function fetchRoute(wps){
+  var url='https://graphhopper.com/api/1/route?'+
+    wps.map(function(w){return 'point='+w[0]+','+w[1];}).join('&')+
+    '&profile=car&locale=en&calc_points=true&points_encoded=false&key='+GH_KEY;
+  return fetch(url).then(function(r){return r.json();}).then(function(d){
+    if(d.paths&&d.paths[0]) return d.paths[0].points.coordinates.map(function(c){return[c[1],c[0]];});
+    return null;
+  }).catch(function(){return null;});
+}
+
+var routeLayers={},markerLayers={},currentDay='summary';
+var summaryRouteLayer=null,summaryMarkerLayer=[];
+
+function setProgress(t){var e=document.getElementById('prog');if(e)e.textContent=t;}
+
+var promises=DAYS.map(function(day,i){
+  setProgress('Fetching route '+(i+1)+' of '+DAYS.length+': '+day.title+'…');
+  return fetchRoute(day.waypoints).then(function(pts){
+    day.routeCoords=pts||day.waypoints;
+    return new Promise(function(r){setTimeout(r,300);});
+  });
+});
+
+Promise.all(promises).then(function(){
+  document.getElementById('loading').style.display='none';
+  buildLayers();
+  buildSummaryLayers();
+  switchDay('summary');
+});
+
+function buildLayers(){
+  DAYS.forEach(function(day){
+    routeLayers[day.id]=L.polyline(day.routeCoords,{
+      color:day.color,weight:6,opacity:.9,
+      dashArray:day.id===3?'10 5':null,
+      lineJoin:'round',lineCap:'round'
+    });
+    var ms=[];
+    day.stops.forEach(function(s){
+      var cv=MC[s.type];
+      var m=L.marker(s.ll,{icon:makeIcon(s.type),zIndexOffset:s.type==='base'?200:s.type==='halt'?150:50});
+      m.bindPopup(
+        '<div class="pi"><div class="pd">'+s.day+'</div>'+
+        '<div class="pn">'+s.label+'</div>'+
+        '<div class="pm"><span class="pb">'+s.alt+'</span>'+(s.nights?'<span class="pb s">'+s.nights+'</span>':'')+
+        '</div><div class="pv"></div>'+
+        '<div class="ps"><b>See &amp; do:</b> '+s.see+'</div>'+
+        (s.note?'<div class="pv"></div><div class="pa">'+s.note+'</div>':'')+
+        '</div>',{maxWidth:270,autoPanPadding:[20,20]}
+      );
+      if(s.type==='halt'||s.type==='base'){
+        ms.push(L.marker(s.ll,{icon:makeLabelIcon(s.label,cv.bdr,cv.r+6),interactive:false,zIndexOffset:500}));
+      }
+      ms.push(m);
+    });
+    markerLayers[day.id]=ms;
+  });
+}
+
+var SUMMARY_HALTS=[
+  {ll:[30.7333,76.7794],type:'base',label:'Chandigarh',alt:'321m',day:'Base · Jun 21 & Jun 27',see:'Rock Garden, Sukhna Lake, Sector 17',note:'Start & end of trip.'},
+  {ll:[32.2396,77.1887],type:'halt',label:'Manali',alt:'2,050m',nights:'2 nights',day:'Days 1 & 6',see:'Hadimba Temple, Old Manali, Mall Road',note:'Main Himachal base.'},
+  {ll:[32.4833,77.1167],type:'halt',label:'Sissu',alt:'3,120m',nights:'1 night',day:'Day 2 · Jun 22',see:'Sissu waterfall, Chandra river',note:'First Lahaul halt.'},
+  {ll:[32.6333,77.1667],type:'halt',label:'Jispa',alt:'3,200m',nights:'1 night',day:'Day 3 · Jun 23',see:'Bhaga river camping, Gemur Monastery',note:'Best camping on Manali–Leh highway.'},
+  {ll:[32.7257,76.6621],type:'halt',label:'Udaipur',alt:'2,743m',nights:'1 night',day:'Day 4b · Jun 24',see:'Mrikula Devi Temple, Pattan Valley',note:'New overnight — avoids long drive back to Manali.'}
+];
+
+function buildSummaryLayers(){
+  var lines=DAYS.map(function(day){
+    return L.polyline(day.routeCoords,{color:day.color,weight:4.5,opacity:.82,dashArray:day.id===3?'9 5':null,lineJoin:'round',lineCap:'round'});
+  });
+  summaryRouteLayer=L.layerGroup(lines);
+  var ms=[];
+  SUMMARY_HALTS.forEach(function(s){
+    var cv=MC[s.type];
+    var m=L.marker(s.ll,{icon:makeIcon(s.type),zIndexOffset:s.type==='base'?200:150});
+    m.bindPopup('<div class="pi"><div class="pd">'+s.day+'</div><div class="pn">'+s.label+'</div>'+
+      '<div class="pm"><span class="pb">'+s.alt+'</span>'+(s.nights?'<span class="pb s">'+s.nights+'</span>':'')+
+      '</div><div class="pv"></div><div class="ps"><b>See &amp; do:</b> '+s.see+'</div>'+
+      (s.note?'<div class="pv"></div><div class="pa">'+s.note+'</div>':'')+'</div>',
+      {maxWidth:265,autoPanPadding:[20,20]});
+    ms.push(L.marker(s.ll,{icon:makeLabelIcon(s.label,cv.bdr,cv.r+6),interactive:false,zIndexOffset:500}));
+    ms.push(m);
+  });
+  summaryMarkerLayer=ms;
+}
+
+function showSummary(){
+  DAYS.forEach(function(day){
+    if(routeLayers[day.id]) map.removeLayer(routeLayers[day.id]);
+    if(markerLayers[day.id]) markerLayers[day.id].forEach(function(m){map.removeLayer(m);});
+  });
+  summaryRouteLayer.addTo(map);
+  summaryMarkerLayer.forEach(function(m){m.addTo(map);});
+  var allPts=[];
+  DAYS.forEach(function(day){allPts=allPts.concat(day.routeCoords);});
+  map.fitBounds(allPts,{padding:[30,30]});
+  document.getElementById('bar-label').textContent='Full Trip Summary · 21–26 June 2026';
+  document.getElementById('bar-label').style.color=C.amber;
+  document.getElementById('bar-km').textContent='~920 km total · 6 days · 5 halts';
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');t.style.borderBottomColor='transparent';t.style.color='';t.style.background='';});
+  var at=document.querySelector('.tab[data-day="summary"]');
+  if(at){at.classList.add('active');at.style.borderBottomColor=C.amber;at.style.color='#1C1410';at.style.background='#FDFAF5';}
+  renderSummaryNotes();
+}
+
+function renderSummaryNotes(){
+  var rows=[
+    {day:'Jun 21',label:'Chandigarh → Manali',km:'~310 km · NH-3',color:C.d1,nights:'Manali (1 of 2)'},
+    {day:'Jun 22',label:'Manali → Rohtang → Sissu',km:'~55 km',color:C.d2,nights:'Sissu (1 night)'},
+    {day:'Jun 23',label:'Sissu → Tandi → Keylong → Jispa',km:'~90 km',color:C.d3,nights:'Jispa (1 night)'},
+    {day:'Jun 24',label:'Baralacha La excursion + Jispa → Triloknath → Udaipur',km:'~180 km',color:C.d4b,nights:'Udaipur (1 night) ✦'},
+    {day:'Jun 25',label:'Udaipur → Sissu → Solang → Manali (free afternoon)',km:'~160 km',color:'#00838F',nights:'Manali (2 of 2)'},
+    {day:'Jun 26',label:'Manali → Chandigarh',km:'~310 km · NH-3',color:C.d6,nights:'—'},
+    {day:'Jun 28',label:'Chandigarh → Mumbai (flight ✈)',km:'',color:C.amber,nights:'Home!'}
+  ];
+  var html='<div class="notes-eyebrow">Full Circuit Overview</div>'+
+    '<div class="notes-title">Manali · Lahaul · Jispa</div>'+
+    '<div class="notes-km">~920 km · 6 days · 5 overnight halts</div>';
+  rows.forEach(function(r){
+    html+='<div class="notes-stop" style="border-left-color:'+r.color+';background:transparent;">'+
+      '<div class="ns-name" style="color:'+r.color+';">'+r.day+'</div>'+
+      '<div style="font-size:.71rem;font-weight:600;color:var(--ink);margin-bottom:2px;">'+r.label+'</div>'+
+      '<div class="ns-note">'+(r.km?r.km+' &nbsp;·&nbsp; ':'')+r.nights+'</div></div>';
+  });
+  html+='<div style="margin-top:12px;padding:10px 11px;background:#FFF8ED;border-radius:8px;border:1px solid #FFD080;">'+
+    '<div style="font-size:.62rem;font-weight:700;color:#7A4F00;margin-bottom:5px;letter-spacing:.05em;text-transform:uppercase;">⚠ Key reminders</div>'+
+    '<div style="font-size:.65rem;color:#555;line-height:1.7;">'+
+    '⛽ Fuel at <b>Tandi</b> — last pump for 365 km<br>'+
+    '📋 <b>Rohtang permit</b> — book 2–3 days ahead<br>'+
+    '⏰ <b>Baralacha La</b> — leave Jispa by 6:30 AM<br>'+
+    '🏨 Book <b>Sissu &amp; Jispa</b> stays in advance'+
+    '</div></div>';
+  document.getElementById('panel-notes').innerHTML=html;
+}
+
+function switchDay(idx){
+  if(summaryRouteLayer) map.removeLayer(summaryRouteLayer);
+  summaryMarkerLayer.forEach(function(m){map.removeLayer(m);});
+  if(idx==='summary'){showSummary();return;}
+  if(routeLayers[currentDay]&&currentDay!=='summary') map.removeLayer(routeLayers[currentDay]);
+  if(markerLayers[currentDay]&&currentDay!=='summary') markerLayers[currentDay].forEach(function(m){map.removeLayer(m);});
+  currentDay=idx;
+  var day=DAYS[idx];
+  routeLayers[idx].addTo(map);
+  markerLayers[idx].forEach(function(m){m.addTo(map);});
+  map.fitBounds(day.routeCoords,{padding:[35,35]});
+  document.getElementById('bar-label').textContent=day.label+' · '+day.title;
+  document.getElementById('bar-label').style.color=day.color;
+  document.getElementById('bar-km').textContent=day.km;
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');t.style.borderBottomColor='transparent';t.style.color='';t.style.background='';});
+  var at=document.querySelector('.tab[data-day="'+idx+'"]');
+  if(at){at.classList.add('active');at.style.borderBottomColor=day.color;at.style.color=day.color;at.style.background='#FDFAF5';}
+  renderNotes(day);
+}
+
+function renderNotes(day){
+  var html='<div class="notes-eyebrow">'+day.label+'</div>'+
+    '<div class="notes-title">'+day.title+'</div>'+
+    '<div class="notes-km">'+day.km+'</div>';
+  day.notes.forEach(function(n){
+    var tags=n.tags.map(function(t){return'<span class="ns-tag '+t.c+'">'+t.t+'</span>';}).join('');
+    html+='<div class="notes-stop '+n.cls+'"><div class="ns-name">'+n.name+'</div>'+
+      (tags?'<div style="margin-bottom:4px;">'+tags+'</div>':'')+
+      '<div class="ns-note">'+n.note+'</div></div>';
+  });
+  document.getElementById('panel-notes').innerHTML=html;
+}
+
+function showPanel(which,el){
+  document.querySelectorAll('.stab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('panel-'+(which==='notes'?'notes':'legend')).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    var d=this.getAttribute('data-day');
+    switchDay(d==='summary'?'summary':parseInt(d));
+  });
+});
+
+function closeWelcome(){
+  document.getElementById('woverlay').style.display='none';
+}
+function openWelcome(){
+  document.getElementById('woverlay').style.display='flex';
+}
+// Press '?' to reopen the modal
+document.addEventListener('keydown',function(e){
+  if(e.key==='?') openWelcome();
+});
+
+// ── Mobile bottom sheet sizing ────────────────────────────────────────────────
+var sheetStates=['peek','half','full'];
+var sheetIdx=0;
+
+function setSheet(state,e){
+  if(e) e.stopPropagation();
+  var sb=document.querySelector('.sidebar');
+  if(!sb) return;
+  sb.classList.remove('half','full');
+  if(state==='half') sb.classList.add('half');
+  if(state==='full') sb.classList.add('full');
+  sheetIdx=sheetStates.indexOf(state);
+
+  // Arrow: ↑ when collapsed/half (invite to expand), ↓ when full (invite to collapse)
+  var btn=document.getElementById('sheet-expand-btn');
+  if(btn){
+    if(state==='full') btn.classList.add('flipped');
+    else btn.classList.remove('flipped');
+  }
+
+  setTimeout(function(){map.invalidateSize();},320);
+}
+
+function cycleSheet(){
+  sheetIdx=(sheetIdx+1)%sheetStates.length;
+  setSheet(sheetStates[sheetIdx]);
+}
+</script>
+</body>
+</html>
